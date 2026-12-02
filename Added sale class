@@ -1,0 +1,30 @@
+class Sale:
+    """A sale of a recycled product to a registered buyer."""
+
+    def __init__(self, sale_id, buyer, product, quantity_kg, inventory):
+        if not isinstance(sale_id, int) or sale_id <= 0:
+            raise ValueError("Sale ID must be positive.")
+        if not isinstance(quantity_kg, (int, float)) or quantity_kg <= 0:
+            raise ValueError("Sale quantity must be greater than zero.")
+        available = inventory.get_stock(product)
+        if quantity_kg > available:
+            raise ValueError(f"Insufficient stock. Available: {available:g} kg.")
+        self.sale_id = sale_id
+        self.buyer = buyer
+        self.product = product
+        self.quantity_kg = float(quantity_kg)
+        self.unit_price_ugx = product.unit_price_ugx
+        self.total_amount_ugx = round(self.quantity_kg * self.unit_price_ugx)
+
+    def calculate_total(self):
+        return self.total_amount_ugx
+
+    def generate_receipt(self):
+        return (
+            f"SALE RECEIPT #{self.sale_id}\n"
+            f"Buyer: {self.buyer.name}\n"
+            f"Product: {self.product.name}\n"
+            f"Quantity: {self.quantity_kg:g} kg\n"
+            f"Unit price: UGX {self.unit_price_ugx:,}\n"
+            f"TOTAL: UGX {self.total_amount_ugx:,}"
+        )
