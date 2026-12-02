@@ -1,0 +1,15 @@
+from .party import Party
+
+
+class Generator(Party):
+    """A person or organisation that produces waste."""
+
+    def __init__(self, party_id, name, phone, location, generator_kind="market"):
+        super().__init__(party_id, name, phone, location)
+        allowed = {"market", "household", "business", "institution", "other"}
+        if generator_kind not in allowed:
+            raise ValueError(f"Generator kind must be one of: {', '.join(sorted(allowed))}.")
+        self.generator_kind = generator_kind
+
+    def generate_waste(self):
+        return f"{self.name} is registered as a {self.generator_kind} waste generator."
