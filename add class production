@@ -1,0 +1,74 @@
+from datetime import date
+
+
+class Production:
+    """Records a quantity of product made from a received waste batch."""
+
+    def __init__(self, production_id, facility, product, batch, quantity_kg):
+        if not isinstance(production_id, int) or production_id <= 0:
+            raise ValueError("Production ID must be positive.")
+        if not isinstance(quantity_kg, (int, float)) or quantity_kg <= 0:
+            raise ValueError("Production quantity must be greater than zero.")
+        if batch.status != "received":
+            raise ValueError("Waste batch must be received before production.")
+        if batch.facility is not facility:
+            raise ValueError("Production facility must match the batch destination.")
+        if product.source_category != batch.category:
+            raise ValueError("Product source category must match the waste category.")
+        if quantity_kg > batch.available_for_production():
+            raise ValueError("Production cannot exceed the available waste quantity.")
+        self.production_id = production_id
+        self.facility = facility
+        self.product = product
+        self.batch = batch
+        self.quantity_kg = float(quantity_kg)
+        self.produced_on = date.today()
+
+import unittest
+from kampala_recycle.generator import Generator
+from kampala_recycle.collector import Collector
+from kampala_recycle.facility import CompostFacility, PlasticRecyclingFacility
+from kampala_recycle.waste_batch import WasteBatch
+from kampala_recycle.product import Product
+from kampala_recycle.production import Production
+
+class ProductionTests(unittest.TestCase):
+    def setUp(self):
+        self.generator = Generator(1, "Market", "0700123456", "Kampala")
+        self.collector = Collector(2, "Collector", "0700123457", "Kampala", "LIC-1")
+        self.facility = CompostFacility(3, "Compost", "0700123458", "Mukono")
+        self.product = Product(1, "Compost manure", "organic", 5000)
+        self.batch = WasteBatch(1, "organic", 100, self.generator, self.collector)
+        self.batch.assign_facility(self.facility)
+        self.batch.dispatch()
+        self.batch.mark_received()
+
+    def test_create_valid_production(self):
+        production = Production(1, self.facility, self.product, self.batch, 60)
+        self.assertEqual(production.quantity_kg, 60)
+
+    def test_reject_zero_quantity(self):
+        with self.assertRaises(ValueError):
+            Production(1, self.facility, self.product, self.batch, 0)
+
+    def test_reject_wrong_facility(self):
+        other = CompostFacility(4, "Other", "0700123459", "Mukono")
+        with self.assertRaises(ValueError):
+            Production(1, other, self.product, self.batch, 10)
+
+    def test_reject_product_from_wrong_waste_category(self):
+        wrong_product = Product(2, "Plastic pellets", "recyclable", 2000)
+        with self.assertRaises(ValueError):
+            Production(1, self.facility, wrong_product, self.batch, 10)
+
+    def test_reject_production_before_batch_received(self):
+        batch = WasteBatch(2, "organic", 30, self.generator, self.collector)
+        with self.assertRaises(ValueError):
+            Production(2, self.facility, self.product, batch, 10)
+
+    def test_reject_quantity_greater_than_batch_weight(self):
+        with self.assertRaises(ValueError):
+            Production(1, self.facility, self.product, self.batch, 101)
+
+if __name__ == "__main__":
+    unittest.main()
