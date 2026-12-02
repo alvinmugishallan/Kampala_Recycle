@@ -1,0 +1,42 @@
+import unittest
+from kampala_recycle.party import Party
+from kampala_recycle.generator import Generator
+from kampala_recycle.collector import Collector
+from kampala_recycle.buyer import Buyer
+
+class PartyManagementTests(unittest.TestCase):
+    def test_party_accepts_valid_details(self):
+        party = Party(1, "Jane", "+256 700 123456", "Kampala")
+        self.assertEqual(party.name, "Jane")
+        self.assertEqual(party.party_id, 1)
+
+    def test_party_rejects_empty_name(self):
+        with self.assertRaises(ValueError):
+            Party(1, " ", "0700123456", "Kampala")
+
+    def test_party_rejects_invalid_phone(self):
+        with self.assertRaises(ValueError):
+            Party(1, "Jane", "abc123456", "Kampala")
+
+    def test_party_properties_control_updates(self):
+        party = Party(1, "Jane", "0700123456", "Kampala")
+        party.name = " Janet "
+        self.assertEqual(party.name, "Janet")
+        with self.assertRaises(ValueError):
+            party.name = ""
+
+    def test_generator_inherits_party(self):
+        generator = Generator(1, "Market", "0700123456", "Kampala", "market")
+        self.assertIsInstance(generator, Party)
+        self.assertIn("market", generator.generate_waste())
+
+    def test_collector_requires_licence(self):
+        with self.assertRaises(ValueError):
+            Collector(1, "Sam", "0700123456", "Kampala", "")
+
+    def test_buyer_inherits_party(self):
+        buyer = Buyer(1, "Customer", "0700123456", "Mukono")
+        self.assertIsInstance(buyer, Party)
+
+if __name__ == "__main__":
+    unittest.main()
