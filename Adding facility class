@@ -1,0 +1,126 @@
+from .party import Party
+
+
+class Facility(Party):
+    """Base class for recycling facilities. Subclasses override process_waste."""
+
+    def __init__(self, party_id, name, phone, location, facility_type, capacity_kg_per_day=None):
+        super().__init__(party_id, name, phone, location)
+        if capacity_kg_per_day is not None and capacity_kg_per_day <= 0:
+            raise ValueError("Facility capacity must be positive.")
+        self.facility_type = facility_type
+        self.capacity_kg_per_day = capacity_kg_per_day
+
+    def accepts(self, category):
+        raise NotImplementedError("Each facility subclass must define accepted waste.")
+
+    def process_waste(self, batch):
+        raise NotImplementedError("Each facility subclass must implement processing.")
+
+    def _check_batch(self, batch, category):
+        if batch.category != category:
+            raise ValueError(f"{self.name} accepts {category} waste, not {batch.category}.")
+
+
+class CompostFacility(Facility):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, facility_type="compost", **kwargs)
+
+    def accepts(self, category):
+        return category == "organic"
+
+    def process_waste(self, batch):
+        self._check_batch(batch, "organic")
+        return f"{self.name}: organic waste processed into compost."
+
+
+class BSFFacility(Facility):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, facility_type="bsf_feed", **kwargs)
+
+    def accepts(self, category):
+        return category == "organic"
+
+    def process_waste(self, batch):
+        self._check_batch(batch, "organic")
+        return f"{self.name}: organic waste processed into BSF larvae feed."
+
+
+class PlasticRecyclingFacility(Facility):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, facility_type="plastic_recycling", **kwargs)
+
+    def accepts(self, category):
+        return category == "recyclable"
+
+    def process_waste(self, batch):
+        self._check_batch(batch, "recyclable")
+        return f"{self.name}: recyclable plastic processed into plastic pellets."
+
+
+class BriquetteFacility(Facility):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, facility_type="briquettes", **kwargs)
+
+    def accepts(self, category):
+        return category == "organic"
+
+    def process_waste(self, batch):
+        self._check_batch(batch, "organic")
+        return f"{self.name}: suitable organic waste processed into briquettes."
+
+
+import unittest
+from kampala_recycle.facility import (
+    Facility, CompostFacility, BSFFacility,
+    PlasticRecyclingFacility, BriquetteFacility
+)
+from kampala_recycle.generator import Generator
+from kampala_recycle.collector import Collector
+from kampala_recycle.waste_batch import WasteBatch
+
+class FacilityTests(unittest.TestCase):
+    def setUp(self):
+        self.generator = Generator(1, "Market", "0700123456", "Kampala")
+        self.collector = Collector(2, "Collector", "0700123457", "Kampala", "LIC-1")
+
+    def batch(self, category):
+        return WasteBatch(1, category, 20, self.generator, self.collector)
+
+    def test_facility_subclasses_inherit_from_facility(self):
+        for facility in (
+            CompostFacility(1, "Compost", "0700123456", "Mukono"),
+            BSFFacility(2, "BSF", "0700123457", "Mukono"),
+            PlasticRecyclingFacility(3, "Plastic", "0700123458", "Mukono"),
+            BriquetteFacility(4, "Briquette", "0700123459", "Mukono"),
+        ):
+            self.assertIsInstance(facility, Facility)
+
+    def test_facilities_accept_expected_categories(self):
+        self.assertTrue(CompostFacility(1, "C", "0700123456", "M").accepts("organic"))
+        self.assertTrue(PlasticRecyclingFacility(2, "P", "0700123457", "M").accepts("recyclable"))
+        self.assertFalse(PlasticRecyclingFacility(2, "P", "0700123457", "M").accepts("organic"))
+
+    def test_polymorphic_processing(self):
+        facilities = [
+            (CompostFacility(1, "C", "0700123456", "M"), "organic"),
+            (BSFFacility(2, "B", "0700123457", "M"), "organic"),
+            (PlasticRecyclingFacility(3, "P", "0700123458", "M"), "recyclable"),
+            (BriquetteFacility(4, "R", "0700123459", "M"), "organic"),
+        ]
+        for facility, category in facilities:
+            result = facility.process_waste(self.batch(category))
+            self.assertIn(facility.name, result)
+
+    def test_reject_wrong_waste_type(self):
+        facility = CompostFacility(1, "Compost", "0700123456", "M")
+        with self.assertRaises(ValueError):
+            facility.process_waste(self.batch("recyclable"))
+
+    def test_capacity_must_be_positive(self):
+        with self.assertRaises(ValueError):
+            CompostFacility(1, "C", "0700123456", "M", capacity_kg_per_day=0)
+
+if __name__ == "__main__":
+    unittest.main()
+
