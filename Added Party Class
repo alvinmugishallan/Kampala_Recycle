@@ -1,0 +1,53 @@
+class Party:
+    """Common parent for people and organisations in Kampala Recycle."""
+
+    def __init__(self, party_id: int, name: str, phone: str, location: str):
+        if not isinstance(party_id, int) or party_id <= 0:
+            raise ValueError("Party ID must be a positive integer.")
+        self.__party_id = party_id
+        self.name = name
+        self.phone = phone
+        self.location = location
+
+    @property
+    def party_id(self):
+        return self.__party_id
+
+    @property
+    def name(self):
+        return self.__name
+
+    @name.setter
+    def name(self, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Name cannot be empty.")
+        self.__name = value.strip()
+
+    @property
+    def phone(self):
+        return self.__phone
+
+    @phone.setter
+    def phone(self, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Phone cannot be empty.")
+        cleaned = value.strip()
+        if not all(ch.isdigit() or ch in "+ -" for ch in cleaned):
+            raise ValueError("Phone may contain only digits, spaces, + or -.")
+        digits = sum(ch.isdigit() for ch in cleaned)
+        if not 9 <= digits <= 15:
+            raise ValueError("Phone must contain between 9 and 15 digits.")
+        self.__phone = cleaned
+
+    @property
+    def location(self):
+        return self.__location
+
+    @location.setter
+    def location(self, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Location cannot be empty.")
+        self.__location = value.strip()
+
+    def get_details(self):
+        return f"{self.name} | {self.phone} | {self.location}"
