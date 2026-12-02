@@ -80,3 +80,53 @@ class WasteBatch:
         if self.__status != "received":
             raise ValueError("Batch must be received before production.")
         return self.__weight_kg
+
+import unittest
+from kampala_recycle.generator import Generator
+from kampala_recycle.collector import Collector
+from kampala_recycle.facility import CompostFacility, PlasticRecyclingFacility
+from kampala_recycle.waste_batch import WasteBatch
+
+class WasteCollectionTests(unittest.TestCase):
+    def setUp(self):
+        self.generator = Generator(1, "Kalerwe Market", "0700123456", "Kampala")
+        self.collector = Collector(2, "Clean Team", "0700123457", "Kampala", "LIC-01")
+        self.compost = CompostFacility(3, "Green Compost", "0700123458", "Mukono")
+
+    def test_create_valid_batch(self):
+        batch = WasteBatch(1, "organic", 50, self.generator, self.collector)
+        self.assertEqual(batch.weight_kg, 50)
+        self.assertEqual(batch.status, "collected")
+
+    def test_reject_zero_or_negative_weight(self):
+        for weight in (0, -2):
+            with self.subTest(weight=weight), self.assertRaises(ValueError):
+                WasteBatch(1, "organic", weight, self.generator, self.collector)
+
+    def test_reject_unknown_category(self):
+        with self.assertRaises(ValueError):
+            WasteBatch(1, "glass", 10, self.generator, self.collector)
+
+    def test_assign_only_suitable_facility(self):
+        batch = WasteBatch(1, "organic", 50, self.generator, self.collector)
+        batch.assign_facility(self.compost)
+        self.assertEqual(batch.status, "assigned")
+        wrong = PlasticRecyclingFacility(4, "Plastic Plant", "0700123459", "Kampala")
+        another = WasteBatch(2, "organic", 10, self.generator, self.collector)
+        with self.assertRaises(ValueError):
+            another.assign_facility(wrong)
+
+    def test_dispatch_and_receive_in_order(self):
+        batch = WasteBatch(1, "organic", 50, self.generator, self.collector)
+        with self.assertRaises(ValueError):
+            batch.dispatch()
+        batch.assign_facility(self.compost)
+        batch.dispatch()
+        self.assertEqual(batch.status, "dispatched")
+        batch.mark_received()
+        self.assertEqual(batch.status, "received")
+
+if __name__ == "__main__":
+    unittest.main()
+
+
