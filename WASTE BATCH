@@ -1,0 +1,82 @@
+from datetime import datetime
+
+ALLOWED_CATEGORIES = {"organic", "recyclable", "hazardous", "residual"}
+
+
+class WasteBatch:
+    """A quantity of waste collected from one generator by one collector."""
+
+    def __init__(self, batch_id, category, weight_kg, generator, collector):
+        if not isinstance(batch_id, int) or batch_id <= 0:
+            raise ValueError("Batch ID must be a positive integer.")
+        if category not in ALLOWED_CATEGORIES:
+            raise ValueError(f"Category must be one of: {', '.join(sorted(ALLOWED_CATEGORIES))}.")
+        if not isinstance(weight_kg, (int, float)) or weight_kg <= 0:
+            raise ValueError("Waste weight must be greater than zero.")
+        if generator is None or collector is None:
+            raise ValueError("Every batch must have a generator and collector.")
+        self.__batch_id = batch_id
+        self.__category = category
+        self.__weight_kg = float(weight_kg)
+        self.__generator = generator
+        self.__collector = collector
+        self.__facility = None
+        self.__status = "collected"
+        self.__collected_at = datetime.now()
+
+    @property
+    def batch_id(self):
+        return self.__batch_id
+
+    @property
+    def category(self):
+        return self.__category
+
+    @property
+    def weight_kg(self):
+        return self.__weight_kg
+
+    @property
+    def generator(self):
+        return self.__generator
+
+    @property
+    def collector(self):
+        return self.__collector
+
+    @property
+    def facility(self):
+        return self.__facility
+
+    @property
+    def status(self):
+        return self.__status
+
+    @property
+    def collected_at(self):
+        return self.__collected_at
+
+    def assign_facility(self, facility):
+        if self.__status != "collected":
+            raise ValueError("Only a newly collected batch can be assigned.")
+        if not facility.accepts(self.__category):
+            raise ValueError(f"{facility.name} cannot receive {self.__category} waste.")
+        self.__facility = facility
+        self.__status = "assigned"
+
+    def dispatch(self):
+        if self.__facility is None:
+            raise ValueError("Assign a suitable facility before dispatch.")
+        if self.__status != "assigned":
+            raise ValueError("Only an assigned batch can be dispatched.")
+        self.__status = "dispatched"
+
+    def mark_received(self):
+        if self.__status != "dispatched":
+            raise ValueError("Only a dispatched batch can be received.")
+        self.__status = "received"
+
+    def available_for_production(self):
+        if self.__status != "received":
+            raise ValueError("Batch must be received before production.")
+        return self.__weight_kg
