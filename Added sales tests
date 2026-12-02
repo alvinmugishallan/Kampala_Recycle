@@ -1,0 +1,47 @@
+import unittest
+from kampala_recycle.buyer import Buyer
+from kampala_recycle.product import Product
+from kampala_recycle.production import Production
+from kampala_recycle.generator import Generator
+from kampala_recycle.collector import Collector
+from kampala_recycle.facility import CompostFacility
+from kampala_recycle.waste_batch import WasteBatch
+from kampala_recycle.store import Store
+from kampala_recycle.inventory import Inventory
+from kampala_recycle.sale import Sale
+
+class SalesTests(unittest.TestCase):
+    def setUp(self):
+        self.store = Store()
+        self.buyer = Buyer(1, "Customer", "0700123456", "Kampala")
+        self.product = Product(1, "Compost", "organic", 5000)
+        generator = Generator(2, "Market", "0700123457", "Kampala")
+        collector = Collector(3, "Collector", "0700123458", "Kampala", "LIC-1")
+        facility = CompostFacility(4, "Compost Plant", "0700123459", "Mukono")
+        batch = WasteBatch(1, "organic", 100, generator, collector)
+        batch.assign_facility(facility)
+        batch.dispatch()
+        batch.mark_received()
+        self.store.productions.append(Production(1, facility, self.product, batch, 40))
+        self.store.products.append(self.product)
+        self.inventory = Inventory(self.store)
+
+    def test_valid_sale_total_and_receipt(self):
+        sale = Sale(1, self.buyer, self.product, 5, self.inventory)
+        self.assertEqual(sale.calculate_total(), 25000)
+        self.assertIn("SALE RECEIPT", sale.generate_receipt())
+
+    def test_reject_zero_sale_quantity(self):
+        with self.assertRaises(ValueError):
+            Sale(1, self.buyer, self.product, 0, self.inventory)
+
+    def test_prevent_overselling(self):
+        with self.assertRaises(ValueError):
+            Sale(1, self.buyer, self.product, 41, self.inventory)
+
+    def test_sale_quantity_cannot_be_negative(self):
+        with self.assertRaises(ValueError):
+            Sale(1, self.buyer, self.product, -1, self.inventory)
+
+if __name__ == "__main__":
+    unittest.main()
