@@ -1,0 +1,70 @@
+from .party import Party
+
+
+class Facility(Party):
+    """Base class for recycling facilities. Subclasses override process_waste."""
+
+    def __init__(self, party_id, name, phone, location, facility_type, capacity_kg_per_day=None):
+        super().__init__(party_id, name, phone, location)
+        if capacity_kg_per_day is not None and capacity_kg_per_day <= 0:
+            raise ValueError("Facility capacity must be positive.")
+        self.facility_type = facility_type
+        self.capacity_kg_per_day = capacity_kg_per_day
+
+    def accepts(self, category):
+        raise NotImplementedError("Each facility subclass must define accepted waste.")
+
+    def process_waste(self, batch):
+        raise NotImplementedError("Each facility subclass must implement processing.")
+
+    def _check_batch(self, batch, category):
+        if batch.category != category:
+            raise ValueError(f"{self.name} accepts {category} waste, not {batch.category}.")
+
+
+class CompostFacility(Facility):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, facility_type="compost", **kwargs)
+
+    def accepts(self, category):
+        return category == "organic"
+
+    def process_waste(self, batch):
+        self._check_batch(batch, "organic")
+        return f"{self.name}: organic waste processed into compost."
+
+
+class BSFFacility(Facility):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, facility_type="bsf_feed", **kwargs)
+
+    def accepts(self, category):
+        return category == "organic"
+
+    def process_waste(self, batch):
+        self._check_batch(batch, "organic")
+        return f"{self.name}: organic waste processed into BSF larvae feed."
+
+
+class PlasticRecyclingFacility(Facility):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, facility_type="plastic_recycling", **kwargs)
+
+    def accepts(self, category):
+        return category == "recyclable"
+
+    def process_waste(self, batch):
+        self._check_batch(batch, "recyclable")
+        return f"{self.name}: recyclable plastic processed into plastic pellets."
+
+
+class BriquetteFacility(Facility):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, facility_type="briquettes", **kwargs)
+
+    def accepts(self, category):
+        return category == "organic"
+
+    def process_waste(self, batch):
+        self._check_batch(batch, "organic")
+        return f"{self.name}: suitable organic waste processed into briquettes."
