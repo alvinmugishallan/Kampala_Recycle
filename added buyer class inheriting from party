@@ -1,0 +1,15 @@
+from .party import Party
+
+
+class Buyer(Party):
+    """A registered customer who purchases recycled products."""
+
+    def __init__(self, party_id, name, phone, location, buyer_kind="individual"):
+        super().__init__(party_id, name, phone, location)
+        allowed = {"individual", "business", "institution", "other"}
+        if buyer_kind not in allowed:
+            raise ValueError(f"Buyer kind must be one of: {', '.join(sorted(allowed))}.")
+        self.buyer_kind = buyer_kind
+
+    def purchase_product(self, product, quantity_kg):
+        return f"{self.name} is purchasing {quantity_kg} kg of {product.name}."
